@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>软装 · 奶白双人沙发</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ebe6de;--ink:#1d1b18;--mute:#6b655c;--acc:#ff4f00}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,"PingFang SC","Microsoft YaHei",sans-serif}
+#view{position:fixed;inset:0}
+header{position:fixed;left:16px;top:14px;right:16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;pointer-events:none}
+h1{margin:0;font-size:22px;font-weight:500;line-height:1.1;pointer-events:auto}
+h1 small{display:block;font-size:13px;color:var(--mute);margin-top:3px;font-weight:400}
+.bar{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
+a.btn,button{display:inline-flex;align-items:center;font:inherit;font-size:14px;min-height:40px;padding:0 14px;border:1px solid #cfc8bd;border-radius:8px;background:rgba(255,255,255,.8);color:var(--ink);cursor:pointer;text-decoration:none}
+button:hover,a.btn:hover{border-color:var(--ink)}
+button:focus-visible,a.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+footer{position:fixed;left:16px;bottom:12px;right:16px;font-size:13px;color:var(--mute);pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;pointer-events:none}
+@media(max-width:640px){h1{font-size:18px}button,a.btn{min-height:38px;padding:0 10px;font-size:13px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="load">正在载入沙发…</div>
+<header>
+  <h1>奶白双人沙发<small>按甲方效果图还原 · 拖动旋转 · 滚轮缩放</small></h1>
+  <div class="bar" id="views"></div>
+  <div class="bar"><a class="btn" href="../">← 回到白模</a></div>
+</header>
+<footer>宽 2100 · 深 950 · 靠背高 740 · 坐高 460（按效果图比例估算）；面料贴图由 AI 按效果图生成。网页为实时预览，细节以渲染图为准。</footer>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const el = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.8;
+el.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xebe6de);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+
+const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 50);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0.45, 0);
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 1.2;
+controls.maxDistance = 8;
+
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
+sun.position.set(-2.5, 4, 3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.5, far: 12 });
+sun.shadow.bias = -0.0003;
+sun.shadow.normalBias = 0.01;
+sun.shadow.radius = 4;
+scene.add(sun);
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.MeshStandardMaterial({ color: 0x9b8a76, roughness: 0.6 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.8), new THREE.MeshStandardMaterial({ color: 0xbfa98a, roughness: 1 }));
+rug.rotation.x = -Math.PI / 2;
+rug.position.set(0.3, 0.004, 1.1);
+rug.receiveShadow = true;
+scene.add(rug);
+
+new GLTFLoader().load('sofa.glb', g => {
+  g.scene.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true;
+    const m = o.material;
+    if (m.map) { m.map.anisotropy = 8; }
+    m.roughness = Math.max(m.roughness ?? 0.9, 0.85);
+  });
+  scene.add(g.scene);
+  document.getElementById('load').remove();
+}, e => {
+  if (e.total) document.getElementById('load').textContent = `正在载入沙发… ${Math.round(e.loaded / e.total * 100)}%`;
+}, () => { document.getElementById('load').textContent = '载入失败，请刷新重试'; });
+
+// 视角（米；+z 是沙发正前方）
+const VIEWS = [
+  ['效果图角度', [1.9, 1.05, 2.6], [-0.05, 0.42, 0]],
+  ['正面', [0, 0.9, 3.3], [0, 0.45, 0]],
+  ['侧面', [3.2, 0.9, 0.2], [0, 0.45, 0]],
+  ['近看面料', [0.75, 0.8, 0.95], [0.6, 0.5, 0.2]],
+];
+let anim = null;
+const vb = document.getElementById('views');
+vb.innerHTML = VIEWS.map(v => `<button type="button">${v[0]}</button>`).join('');
+function go(i) {
+  anim = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(),
+    p1: new THREE.Vector3(...VIEWS[i][1]), q1: new THREE.Vector3(...VIEWS[i][2]) };
+  [...vb.children].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+[...vb.children].forEach((b, i) => b.addEventListener('click', () => go(i)));
+controls.addEventListener('start', () => { anim = null; });
+camera.position.set(...VIEWS[0][1]);
+controls.target.set(...VIEWS[0][2]);
+vb.children[0].classList.add('on');
+
+function resize() {
+  renderer.setSize(el.clientWidth, el.clientHeight);
+  camera.aspect = el.clientWidth / el.clientHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+renderer.setAnimationLoop(now => {
+  if (anim) {
+    const k = reduce ? 1 : Math.min(1, (now - anim.t0) / 900);
+    const e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    camera.position.lerpVectors(anim.p0, anim.p1, e);
+    controls.target.lerpVectors(anim.q0, anim.q1, e);
+    if (k >= 1) anim = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

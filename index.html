@@ -15,6 +15,8 @@ header{position:fixed;left:16px;top:14px;right:16px;display:flex;flex-wrap:wrap;
 h1{margin:0;font-size:22px;font-weight:500;line-height:1.1;pointer-events:auto}
 h1 small{display:block;font-size:13px;color:var(--mute);margin-top:3px;font-weight:400}
 .bar{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
+a.btn{display:inline-flex;align-items:center;font-size:14px;min-height:40px;padding:0 14px;border:1px solid #c9cbcf;border-radius:8px;background:var(--panel);color:var(--ink);text-decoration:none}
+a.btn:hover{border-color:var(--ink)}
 button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border:1px solid #c9cbcf;border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;backdrop-filter:blur(6px)}
 button:hover{border-color:var(--ink)}
 button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -34,6 +36,7 @@ footer{position:fixed;left:16px;bottom:12px;right:16px;font-size:13px;color:var(
   <h1>家装白模 · 平面 80<small>拖动旋转 · 滚轮缩放 · 右键平移</small></h1>
   <div class="bar views" id="views"></div>
   <div class="bar" id="toggles"></div>
+  <div class="bar"><a class="btn" href="sofa/">软装 · 沙发 →</a></div>
 </header>
 <footer>平面按原图尺寸链与图面量取建模（误差约 ±20mm）；图上没有高度标注，墙高 2.8m、门高等为假定值。</footer>
 
