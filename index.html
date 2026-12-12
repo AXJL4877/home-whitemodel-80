@@ -112,8 +112,8 @@ const FURN = /^(餐桌|餐厅_|餐椅|长辈房_床|玄关端景台|沙发|单�
 const ceiling = [];
 // 客厅格子吊顶的筒灯（平面毫米）
 const lamps = [];
-for (const X of [5508, 7265, 9022]) for (const Y of [5148, 7163]) {
-  const L = new THREE.PointLight(0xffd9b0, 2.2, 5, 1.6);
+for (const X of [5683, 7265, 8846]) for (const Y of [5148, 7163]) {
+  const L = new THREE.PointLight(0xffe2c2, 2.0, 5, 1.6);
   L.position.set(X / 1000, 2.5, Y / 1000);
   scene.add(L); lamps.push(L);
 }
@@ -164,7 +164,7 @@ for (const [t, X, Y] of ROOMS) {
 const VIEWS = [
   ['鸟瞰', [1.2, 15.5, 16.5], [6.6, 0, 4.1]],
   ['俯视', [6.6, 21, 4.12], [6.6, 0, 4.1], true],
-  ['客厅①', [9.45, 1.4, 4.45], [5.0, 1.05, 6.9], false, true],
+  ['客厅①', [9.3, 1.15, 4.55], [5.3, 0.62, 6.95], false, true],
   ['客厅②', [5.2, 1.45, 4.35], [8.6, 0.8, 7.4], false, true],
   ['客餐厅', [12.4, 1.6, 7.4], [6.0, 0.9, 4.6]],
   ['中厨', [7.2, 1.6, 5.6], [12.0, 0.8, 1.2]],
@@ -179,6 +179,8 @@ function go(i) {
     p1: new THREE.Vector3(...p), q1: new THREE.Vector3(...t) };
   setCut(!!cutOn);
   setCeil(!!ceilOn);
+  camera.fov = ceilOn ? 62 : 40;           // 室内视角用广角
+  camera.updateProjectionMatrix();
   el.classList.toggle('hide-lbl', !!ceilOn);   // 室内视角不显示房间名
   tg.lbl.classList.toggle('on', !ceilOn);
   [...document.querySelectorAll('#views button')].forEach((b, j) => b.classList.toggle('on', j === i));
