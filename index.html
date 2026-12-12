@@ -38,7 +38,7 @@ footer{position:fixed;left:16px;bottom:12px;right:16px;font-size:13px;color:var(
   <div class="bar" id="toggles"></div>
   <div class="bar"><a class="btn" href="sofa/">软装 · 沙发 →</a></div>
 </header>
-<footer>平面按原图尺寸链与图面量取建模（误差约 ±20mm）；图上没有高度标注，墙高 2.8m、门高等为假定值。</footer>
+<footer>白色＝墙，浅木色＝柜子（有门缝和踢脚），客厅按甲方效果图上了材质和软装。平面按原图尺寸链与图面量取（误差约 ±20mm）；高度为假定值。</footer>
 
 <script type="importmap">
 { "imports": {
@@ -51,6 +51,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const el = document.getElementById('view');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -58,6 +59,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.localClippingEnabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.9;
 el.appendChild(renderer.domElement);
 const labels = new CSS2DRenderer();
 labels.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none';
@@ -65,12 +68,14 @@ el.appendChild(labels.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xe9eaec);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.35;
 const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.495;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc2, 1.6));
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc2, 1.2));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.set(-6, 14, 16);
 sun.target.position.set(6.6, 0, 4.1);
@@ -103,7 +108,15 @@ plan.renderOrder = 1;
 plan.visible = false;
 scene.add(plan);
 
-const FURN = /^(餐桌|餐厅_|餐椅|客厅_|长辈房_床|玄关端景台)/;
+const FURN = /^(餐桌|餐厅_|餐椅|长辈房_床|玄关端景台|沙发|单椅|茶几|绿植|扶手|靠背|坐垫|底座|抱枕|客厅_黄麻|客厅_针织)/;
+const ceiling = [];
+// 客厅格子吊顶的筒灯（平面毫米）
+const lamps = [];
+for (const X of [5508, 7265, 9022]) for (const Y of [5148, 7163]) {
+  const L = new THREE.PointLight(0xffd9b0, 2.2, 5, 1.6);
+  L.position.set(X / 1000, 2.5, Y / 1000);
+  scene.add(L); lamps.push(L);
+}
 const furniture = [];
 const model = new THREE.Group();
 scene.add(model);
@@ -111,21 +124,24 @@ scene.add(model);
 new GLTFLoader().load('home.glb', g => {
   g.scene.traverse(o => {
     if (!o.isMesh) return;
-    const old = o.material;
-    const glass = old.transparent || old.opacity < 1;
-    const m = new THREE.MeshStandardMaterial({
-      color: old.color, roughness: glass ? 0.05 : 0.85,
-      transparent: glass, opacity: glass ? 0.28 : 1, depthWrite: !glass,
-      clippingPlanes: [], clipShadows: true, side: THREE.DoubleSide
-    });
-    o.material = m;
-    clipList.push(m);
-    o.castShadow = !glass;
-    o.receiveShadow = true;
+    const m = o.material;                       // 保留模型自带材质与贴图
+    const glass = m.transparent || m.opacity < 1;
+    if (glass) Object.assign(m, { opacity: 0.28, roughness: 0.05, depthWrite: false });
+    if (m.map) m.map.anisotropy = 8;
+    m.side = THREE.DoubleSide;
+    m.shadowSide = THREE.BackSide;            // 闭合体只用背面投影，去掉抱枕等处的阴影锯齿
+    m.clipShadows = true;
+    if (!clipList.includes(m)) clipList.push(m);
     const n = o.name || o.parent?.name || '';
+    const soft = /抱枕|搭毯|Pillow|pillow/.test(n + (o.parent?.name || ''));
+    o.castShadow = !glass && !soft;
+    o.receiveShadow = !soft;
+    if (soft) { o.material = m.clone(); o.material.side = THREE.FrontSide; clipList.push(o.material); }   // 抱枕两面贴得很近，双面渲染会穿面
     if (FURN.test(n)) furniture.push(o);
+    if (n.startsWith('客厅吊顶')) ceiling.push(o);
   });
   model.add(g.scene);
+  setCeil(!!VIEWS[cur][4]);
   document.getElementById('load').remove();
 }, e => {
   if (e.total) document.getElementById('load').textContent = `正在载入模型… ${Math.round(e.loaded / e.total * 100)}%`;
@@ -148,17 +164,23 @@ for (const [t, X, Y] of ROOMS) {
 const VIEWS = [
   ['鸟瞰', [1.2, 15.5, 16.5], [6.6, 0, 4.1]],
   ['俯视', [6.6, 21, 4.12], [6.6, 0, 4.1], true],
+  ['客厅①', [9.45, 1.4, 4.45], [5.0, 1.05, 6.9], false, true],
+  ['客厅②', [5.2, 1.45, 4.35], [8.6, 0.8, 7.4], false, true],
   ['客餐厅', [12.4, 1.6, 7.4], [6.0, 0.9, 4.6]],
   ['中厨', [7.2, 1.6, 5.6], [12.0, 0.8, 1.2]],
   ['玄关', [-1.6, 1.6, 3.18], [3.2, 1.1, 3.18]],
   ['长辈房', [3.7, 1.6, 5.8], [1.6, 0.8, 7.6]],
 ];
-let anim = null;
+let anim = null, cur = 0;
 function go(i) {
-  const [, p, t, cutOn] = VIEWS[i];
+  cur = i;
+  const [, p, t, cutOn, ceilOn] = VIEWS[i];
   anim = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(),
     p1: new THREE.Vector3(...p), q1: new THREE.Vector3(...t) };
   setCut(!!cutOn);
+  setCeil(!!ceilOn);
+  el.classList.toggle('hide-lbl', !!ceilOn);   // 室内视角不显示房间名
+  tg.lbl.classList.toggle('on', !ceilOn);
   [...document.querySelectorAll('#views button')].forEach((b, j) => b.classList.toggle('on', j === i));
 }
 const vb = document.getElementById('views');
@@ -166,7 +188,14 @@ vb.innerHTML = VIEWS.map(v => `<button type="button">${v[0]}</button>`).join('')
 [...vb.children].forEach((b, i) => b.addEventListener('click', () => go(i)));
 
 // 开关
-let cutState = false;
+let cutState = false, ceilState = false;
+function setCeil(on) {
+  ceilState = on;
+  ceiling.forEach(o => o.visible = on);
+  lamps.forEach(L => L.visible = on);
+  sun.intensity = on ? 1.2 : 2.2;
+  tg.ceil?.classList.toggle('on', on);
+}
 function setCut(on) {
   cutState = on;
   for (const m of clipList) m.clippingPlanes = on ? [cut] : [];
@@ -174,6 +203,7 @@ function setCut(on) {
 }
 const TOG = [
   ['cut', '1.2m 剖切', () => setCut(!cutState)],
+  ['ceil', '客厅吊顶', () => setCeil(!ceilState)],
   ['furn', '家具', b => { const on = !b.classList.contains('on'); furniture.forEach(o => o.visible = on); b.classList.toggle('on', on); }],
   ['plan', '叠原图', b => { plan.visible = !plan.visible; b.classList.toggle('on', plan.visible); }],
   ['lbl', '房间名', b => { el.classList.toggle('hide-lbl'); b.classList.toggle('on', !el.classList.contains('hide-lbl')); }],
@@ -198,6 +228,8 @@ camera.position.set(...VIEWS[0][1]);
 controls.target.set(...VIEWS[0][2]);
 vb.children[0].classList.add('on');
 controls.addEventListener('start', () => { anim = null; });
+const hv = VIEWS.findIndex(v => '#' + v[0] === decodeURIComponent(location.hash));
+if (hv > 0) go(hv);   // 链接可直接带视角，如 #客厅①
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 renderer.setAnimationLoop(now => {
