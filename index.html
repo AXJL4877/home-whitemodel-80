@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>家装白模 · 平面 80</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9eaec;--ink:#141517;--mute:#5d6066;--acc:#ff4f00;--panel:rgba(255,255,255,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,"PingFang SC","Microsoft YaHei",sans-serif}
+#view{position:fixed;inset:0}
+header{position:fixed;left:16px;top:14px;right:16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;pointer-events:none}
+h1{margin:0;font-size:22px;font-weight:500;line-height:1.1;pointer-events:auto}
+h1 small{display:block;font-size:13px;color:var(--mute);margin-top:3px;font-weight:400}
+.bar{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
+button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border:1px solid #c9cbcf;border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;backdrop-filter:blur(6px)}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.views button.on{background:var(--acc);border-color:var(--acc)}
+footer{position:fixed;left:16px;bottom:12px;right:16px;font-size:13px;color:var(--mute);pointer-events:none}
+.lbl{font-size:13px;color:var(--ink);background:rgba(255,255,255,.78);padding:2px 7px;border-radius:5px;white-space:nowrap;pointer-events:none}
+.hide-lbl .lbl{display:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px;pointer-events:none}
+@media(max-width:640px){h1{font-size:18px}button{min-height:38px;padding:0 10px;font-size:13px}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="load">正在载入模型…</div>
+<header>
+  <h1>家装白模 · 平面 80<small>拖动旋转 · 滚轮缩放 · 右键平移</small></h1>
+  <div class="bar views" id="views"></div>
+  <div class="bar" id="toggles"></div>
+</header>
+<footer>平面按原图尺寸链与图面量取建模（误差约 ±20mm）；图上没有高度标注，墙高 2.8m、门高等为假定值。</footer>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const el = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+el.appendChild(renderer.domElement);
+const labels = new CSS2DRenderer();
+labels.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+el.appendChild(labels.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9eaec);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb9bcc2, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(-6, 14, 16);
+sun.target.position.set(6.6, 0, 4.1);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 50 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0xdcdde0, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+ground.position.set(6.6, -0.305, 4.1);
+ground.receiveShadow = true;
+scene.add(ground);
+
+// 剖切平面（1.2m，像平面图那样看）
+const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1.2);
+const clipList = [];
+
+// 原图对照：按标定把整张图放到地面（X=(px-238)*16.822，Y=(py-162.5)*16.863，毫米）
+const planTex = new THREE.TextureLoader().load('plan.jpg');
+planTex.colorSpace = THREE.SRGBColorSpace;
+const pw = 1280 * 16.822 / 1000, ph = 786 * 16.863 / 1000;
+const plan = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph),
+  new THREE.MeshBasicMaterial({ map: planTex, transparent: true, opacity: 0.9, depthWrite: false }));
+plan.rotation.x = -Math.PI / 2;
+plan.position.set(-238 * 16.822 / 1000 + pw / 2, 0.02, -162.5 * 16.863 / 1000 + ph / 2);
+plan.renderOrder = 1;
+plan.visible = false;
+scene.add(plan);
+
+const FURN = /^(餐桌|餐厅_|餐椅|客厅_|长辈房_床|玄关端景台)/;
+const furniture = [];
+const model = new THREE.Group();
+scene.add(model);
+
+new GLTFLoader().load('home.glb', g => {
+  g.scene.traverse(o => {
+    if (!o.isMesh) return;
+    const old = o.material;
+    const glass = old.transparent || old.opacity < 1;
+    const m = new THREE.MeshStandardMaterial({
+      color: old.color, roughness: glass ? 0.05 : 0.85,
+      transparent: glass, opacity: glass ? 0.28 : 1, depthWrite: !glass,
+      clippingPlanes: [], clipShadows: true, side: THREE.DoubleSide
+    });
+    o.material = m;
+    clipList.push(m);
+    o.castShadow = !glass;
+    o.receiveShadow = true;
+    const n = o.name || o.parent?.name || '';
+    if (FURN.test(n)) furniture.push(o);
+  });
+  model.add(g.scene);
+  document.getElementById('load').remove();
+}, e => {
+  if (e.total) document.getElementById('load').textContent = `正在载入模型… ${Math.round(e.loaded / e.total * 100)}%`;
+}, () => { document.getElementById('load').textContent = '模型载入失败，请刷新重试'; });
+
+// 房间名：平面毫米坐标
+const ROOMS = [['鞋帽间/储物间', 2350, 1150], ['卫生间01', 4900, 1500], ['楼梯下景观', 6550, 1300], ['楼梯间', 6500, 2800],
+  ['中厨', 11360, 1100], ['玄关', 2100, 3200], ['过道', 3300, 4700], ['长辈房', 2300, 5800], ['客厅', 6600, 6000],
+  ['餐厅', 12300, 5700], ['入口 上2步', -500, 3200]];
+for (const [t, X, Y] of ROOMS) {
+  const d = document.createElement('div');
+  d.className = 'lbl';
+  d.textContent = t;
+  const o = new CSS2DObject(d);
+  o.position.set(X / 1000, 0.3, Y / 1000);
+  scene.add(o);
+}
+
+// 视角：位置 / 目标（米；x=X，z=Y）
+const VIEWS = [
+  ['鸟瞰', [1.2, 15.5, 16.5], [6.6, 0, 4.1]],
+  ['俯视', [6.6, 21, 4.12], [6.6, 0, 4.1], true],
+  ['客餐厅', [12.4, 1.6, 7.4], [6.0, 0.9, 4.6]],
+  ['中厨', [7.2, 1.6, 5.6], [12.0, 0.8, 1.2]],
+  ['玄关', [-1.6, 1.6, 3.18], [3.2, 1.1, 3.18]],
+  ['长辈房', [3.7, 1.6, 5.8], [1.6, 0.8, 7.6]],
+];
+let anim = null;
+function go(i) {
+  const [, p, t, cutOn] = VIEWS[i];
+  anim = { t0: performance.now(), p0: camera.position.clone(), q0: controls.target.clone(),
+    p1: new THREE.Vector3(...p), q1: new THREE.Vector3(...t) };
+  setCut(!!cutOn);
+  [...document.querySelectorAll('#views button')].forEach((b, j) => b.classList.toggle('on', j === i));
+}
+const vb = document.getElementById('views');
+vb.innerHTML = VIEWS.map(v => `<button type="button">${v[0]}</button>`).join('');
+[...vb.children].forEach((b, i) => b.addEventListener('click', () => go(i)));
+
+// 开关
+let cutState = false;
+function setCut(on) {
+  cutState = on;
+  for (const m of clipList) m.clippingPlanes = on ? [cut] : [];
+  tg.cut.classList.toggle('on', on);
+}
+const TOG = [
+  ['cut', '1.2m 剖切', () => setCut(!cutState)],
+  ['furn', '家具', b => { const on = !b.classList.contains('on'); furniture.forEach(o => o.visible = on); b.classList.toggle('on', on); }],
+  ['plan', '叠原图', b => { plan.visible = !plan.visible; b.classList.toggle('on', plan.visible); }],
+  ['lbl', '房间名', b => { el.classList.toggle('hide-lbl'); b.classList.toggle('on', !el.classList.contains('hide-lbl')); }],
+];
+const tb = document.getElementById('toggles');
+tb.innerHTML = TOG.map(t => `<button type="button" id="t-${t[0]}">${t[1]}</button>`).join('');
+const tg = {};
+for (const [k, , f] of TOG) { const b = document.getElementById('t-' + k); tg[k] = b; b.addEventListener('click', () => f(b)); }
+tg.furn.classList.add('on');
+tg.lbl.classList.add('on');
+
+function resize() {
+  const w = el.clientWidth, h = el.clientHeight;
+  renderer.setSize(w, h);
+  labels.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+camera.position.set(...VIEWS[0][1]);
+controls.target.set(...VIEWS[0][2]);
+vb.children[0].classList.add('on');
+controls.addEventListener('start', () => { anim = null; });
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+renderer.setAnimationLoop(now => {
+  if (anim) {
+    let k = reduce ? 1 : Math.min(1, (now - anim.t0) / 900);
+    const e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    camera.position.lerpVectors(anim.p0, anim.p1, e);
+    controls.target.lerpVectors(anim.q0, anim.q1, e);
+    if (k >= 1) anim = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  labels.render(scene, camera);
+});
+</script>
+</body>
+</html>
