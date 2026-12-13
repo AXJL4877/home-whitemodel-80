@@ -61,7 +61,7 @@ async function go(n,kind){
     $('loading').textContent='正在载入全屋模型…';$('loading').hidden=false;
     try{
        if(!modelLoad){
-          const modelRequest=location.protocol!=='file:'&&typeof DecompressionStream==='function'?fetch('home-fast.gz?v=fast5').catch(()=>null):null;
+          const modelRequest=location.protocol!=='file:'&&typeof DecompressionStream==='function'?fetch('home-fast.gz?v=fast6').catch(()=>null):null;
           modelLoad=loadScript('tour.js?v=fast5').then(()=>window.createTour($('model'),loadScript,modelRequest))
        }
        window.tour=await modelLoad;
