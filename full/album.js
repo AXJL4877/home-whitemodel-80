@@ -61,8 +61,8 @@ async function go(n,kind){
     $('loading').textContent='正在载入全屋模型…';$('loading').hidden=false;
     try{
        if(!modelLoad){
-          const modelRequest=location.protocol!=='file:'&&typeof DecompressionStream==='function'?fetch('home.gz?v=plan3').catch(()=>null):null;
-          modelLoad=loadScript('tour.js?v=plan3').then(()=>window.createTour($('model'),loadScript,modelRequest))
+          const modelRequest=location.protocol!=='file:'&&typeof DecompressionStream==='function'?fetch('home.gz?v=fast5').catch(()=>null):null;
+          modelLoad=loadScript('tour.js?v=fast5').then(()=>window.createTour($('model'),loadScript,modelRequest))
        }
        window.tour=await modelLoad;
        if(seq!==renderNo)return;
@@ -117,7 +117,7 @@ function reselectPhoto(){
 addEventListener('resize',reselectPhoto);document.addEventListener('fullscreenchange',reselectPhoto);
 const warm=()=>{
  if(modelLoad||location.protocol==='file:'||navigator.connection?.saveData||document.getElementById('pre3d'))return;
- const link=document.createElement('link');link.id='pre3d';link.rel='preload';link.as='script';link.href='tour.js?v=plan3';document.head.append(link)
+ const link=document.createElement('link');link.id='pre3d';link.rel='preload';link.as='script';link.href='tour.js?v=fast5';document.head.append(link)
 };
 const tourLink=document.querySelector('button[data-mode=walk]');
 tourLink.addEventListener('pointerenter',warm);tourLink.addEventListener('focus',warm);

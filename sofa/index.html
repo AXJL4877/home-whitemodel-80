@@ -43,6 +43,7 @@ footer{position:fixed;left:16px;bottom:12px;right:16px;font-size:13px;color:var(
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../meshopt_decoder.mjs';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const el = document.getElementById('view');
@@ -88,7 +89,31 @@ rug.position.set(0.3, 0.004, 1.1);
 rug.receiveShadow = true;
 scene.add(rug);
 
-new GLTFLoader().load('sofa.glb', g => {
+const loader = new GLTFLoader();
+loader.setMeshoptDecoder(MeshoptDecoder);
+async function loadCounted(url, label) {
+  const box = document.getElementById('load');
+  const res = await fetch(url);
+  if (!res.ok) throw Error(res.status);
+  const total = Number(res.headers.get('content-length')) || 0;
+  const reader = res.body.getReader(), chunks = [];
+  let loaded = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    const span = total && loaded <= total ? total : Math.max(total, loaded, 1);
+    if (box) box.textContent = `正在载入${label}… ${Math.min(99, Math.floor(loaded * 100 / span))}%`;
+  }
+  if (box) box.textContent = '正在解析模型…';
+  const data = new Uint8Array(loaded);
+  let offset = 0;
+  for (const chunk of chunks) { data.set(chunk, offset); offset += chunk.byteLength; }
+  await MeshoptDecoder.ready;
+  return loader.parseAsync(data.buffer, '');
+}
+loadCounted('sofa.glb?v=fast5', '沙发').then(g => {
   g.scene.traverse(o => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true;
@@ -97,10 +122,8 @@ new GLTFLoader().load('sofa.glb', g => {
     m.roughness = Math.max(m.roughness ?? 0.9, 0.85);
   });
   scene.add(g.scene);
-  document.getElementById('load').remove();
-}, e => {
-  if (e.total) document.getElementById('load').textContent = `正在载入沙发… ${Math.round(e.loaded / e.total * 100)}%`;
-}, () => { document.getElementById('load').textContent = '载入失败，请刷新重试'; });
+  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById('load').remove()));
+}).catch(() => { document.getElementById('load').textContent = '载入失败，请刷新重试'; });
 
 // 视角（米；+z 是沙发正前方）
 const VIEWS = [
