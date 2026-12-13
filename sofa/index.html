@@ -113,7 +113,7 @@ async function loadCounted(url, label) {
   await MeshoptDecoder.ready;
   return loader.parseAsync(data.buffer, '');
 }
-loadCounted('sofa.glb?v=fast5', '沙发').then(g => {
+loadCounted('sofa-fast.glb?v=fast5', '沙发').then(g => {
   g.scene.traverse(o => {
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true;

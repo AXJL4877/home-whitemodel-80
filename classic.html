@@ -240,7 +240,7 @@ async function loadCounted(url, label) {
   await MeshoptDecoder.ready;
   return loader.parseAsync(data.buffer, '');
 }
-loadCounted('home.glb?v=fast5', '模型').then(g => {
+loadCounted('home-fast.glb?v=fast5', '模型').then(g => {
   g.scene.traverse(o => {
     if (!o.isMesh) return;
     const m = o.material;                       // 保留模型自带材质与贴图
