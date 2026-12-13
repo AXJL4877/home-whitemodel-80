@@ -33,6 +33,12 @@ footer{position:fixed;left:16px;bottom:12px;right:16px;font-size:13px;color:var(
 </style>
 </head>
 <body>
+<style>
+#passwordGate{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#201c17;color:#fffcf5;font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}#passwordGate[hidden]{display:none}#passwordGate form{width:min(360px,calc(100vw - 40px));padding:30px;border:1px solid #ffffff24;border-radius:18px;background:#302a23;box-shadow:0 20px 70px #0005}#passwordGate h1{font:500 23px/1.4 "Songti SC",serif;margin:0 0 8px}#passwordGate p{margin:0 0 20px;color:#c9beb0;font-size:13px}#passwordGate input{width:100%;height:46px;border:1px solid #ffffff35;border-radius:9px;padding:0 13px;background:#171411;color:white;font:inherit;outline:none}#passwordGate input:focus{border-color:#dfc294}#passwordGate button{width:100%;height:44px;margin-top:12px;border:0;border-radius:9px;background:#e9deca;color:#302a23;font:500 15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;cursor:pointer}#passwordGate [role=status]{min-height:20px;margin-top:10px;color:#e9b7a9;font-size:13px}
+</style>
+<div id="passwordGate"><form><h1>平面 80</h1><p>请输入访问密码以继续</p><input type="password" autocomplete="current-password" placeholder="访问密码" aria-label="访问密码" required><button type="submit">进入网站</button><div role="status" aria-live="polite"></div></form></div>
+<script>(()=>{const gate=document.getElementById('passwordGate'),form=gate.querySelector('form'),input=form.querySelector('input'),msg=form.querySelector('[role=status]'),key='home80-access-until',digest='7c04837eb356565e28bb14e5a1dedb240a5ac2561f8ed318c54a279fb6a9665e';try{if(Number(sessionStorage.getItem(key))>Date.now())gate.hidden=true}catch{};form.addEventListener('submit',async e=>{e.preventDefault();const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input.value)))).map(x=>x.toString(16).padStart(2,'0')).join('');if(hash===digest){try{sessionStorage.setItem(key,String(Date.now()+8*60*60*1000))}catch{}gate.hidden=true}else{msg.textContent='密码不正确，请重试';input.select()}})})();</script>
+
 <div id="view"></div>
 <div id="load">正在载入模型…</div>
 <header>
