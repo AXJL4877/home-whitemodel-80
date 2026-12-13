@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><base href="./full/"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>平面 80 · 全屋漫游</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+<title>平面 80 · 全屋漫游</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=plan3">
 </head><body>
 <main>
-<div id="back"></div><div id="frame"><img id="scene" draggable="false" alt="室内视角"><div id="pins"></div>
+<div id="back"></div><div id="frame"><img id="scene" fetchpriority="high" draggable="false" alt="室内视角"><div id="pins"></div>
 <div id="blend" hidden><img id="leftImage" alt="Blender 原始渲染" draggable="false"><div id="divider"><span>‹　›</span></div><span id="lhs">原始渲染</span><span id="rhs">AI 精修</span><input type="range" id="slide" min="0" max="100" value="50" aria-label="调节原始渲染与精修对比位置"></div></div>
-<div id="model" hidden></div><div id="veil"></div>
+<div id="model" hidden></div><div id="walkTip">移动鼠标环视　·　WASD 行走　·　Esc 退出</div><div id="veil"></div>
 <div id="loading" hidden role="status"></div>
 </main>
 <header>
@@ -22,4 +22,4 @@
 <div id="rail"></div>
 </footer>
 <button id="restore" hidden>显示控件</button>
-<script src="views.js"></script><script src="album.js"></script></body></html>
+<script src="views.js?v=plan3"></script><script src="album.js?v=plan3"></script></body></html>

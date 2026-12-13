@@ -1,15 +1,15 @@
 const $=id=>document.getElementById(id);
 const {names,views,photo}=guide;
-const descriptions=['壁炉与长桌','沙发围合区','望向餐厅','石英岩岛台','餐桌望向中厨','临窗床榻','弧形木格栅','开放挂衣区','梯下庭景','台盆与收纳','独立淋浴区','望向起居区','点选房间进入','全屋轴测'];
+const descriptions=['壁炉与长桌','椭圆地毯与休闲椅','望向餐厅','石英岩岛台','餐桌望向中厨','临窗床榻','弧形木格栅','开放挂衣区','梯下庭景','台盆与收纳','独立淋浴区','望向起居区','点选房间进入','全屋透视'];
 const labels=['餐厅','客厅 Ⅰ','客厅 Ⅱ','中厨','餐厨','长辈房','玄关','鞋帽间','楼梯间','盥洗区','卫生间','过道','俯视','鸟瞰'];
 const pins=[[0,10.98,5.65],[1,7,6.4],[3,11.03,1.95],[5,2.86,6.86],[6,2.22,3.26],[7,2.57,1.12],[8,7.14,1.82],[9,4.97,3.25],[10,4.88,1.1],[11,3,4.78]];
 let comparing=false,i=0,room=0,mode='photo',prior='photo',modelLoad,renderNo=0;
 const loadScript=src=>new Promise((ok,fail)=>{let s=document.createElement('script');s.onload=ok;s.onerror=fail;s.src=src;document.head.append(s)});
 const pad=n=>('0'+n).slice(-2);
-const hero=(n,kind)=>'images/'+(kind==='photo'&&photo.includes(n)?'p':'v')+n+'.webp';
+const hero=(n,kind)=>'images/'+(kind==='photo'&&photo.includes(n)?(innerWidth*devicePixelRatio<1450&&!comparing&&!document.fullscreenElement?'s':'p'):'v')+n+'.webp?v=plan3';
 names.forEach((name,n)=>{
  const el=document.createElement('button');el.dataset.id=n;
- el.innerHTML='<img alt="" draggable="false" src="images/t'+n+'.webp"><span>'+labels[n]+'</span>';
+ el.innerHTML='<img alt="" fetchpriority="low" draggable="false" src="images/t'+n+'.webp?v=plan3"><span>'+labels[n]+'</span>';
  el.onclick=()=>go(n,mode==='plan'?prior:mode);$('rail').append(el)
 });
 for(const [n,x,y] of pins){
@@ -23,11 +23,12 @@ function refresh(){
  const {roof,furn,cut,baked}=tour.state();
  for(let key of ['roof','furn','cut']) $(key).classList.toggle('on',({roof,furn,cut})[key]);
  $('eyebrow').textContent='3D   /   '+(baked?'烘焙光照':'实时照明');
- $('subtitle').textContent=i>=12?'拖动旋转 · 滚轮缩放':'拖动环视 · WASD 移动';
+ $('subtitle').textContent=i>=12?'拖动旋转 · 滚轮缩放':matchMedia('(pointer:coarse)').matches?'滑动环视':'点击画面锁定鼠标 · 按住 WASD 行走 · Esc 退出';
  $('aerial').textContent=i>=12?'进室内':'看全屋'
 }
 async function go(n,kind){
  const seq=++renderNo;
+ if(mode==='walk'&&window.tour)tour.leave();
  if(mode!=='plan')prior=mode;
  if(n<12)room=n;
  if(kind==='plan'&&n<12)n=12;
@@ -56,12 +57,19 @@ async function go(n,kind){
     $('back').style.backgroundImage='url("'+src+'")';
     try{await $('scene').decode()}catch{}
  }else{
+    if(!modelLoad)$('back').style.backgroundImage='url("'+hero(n,'raw')+'")';
     $('loading').textContent='正在载入全屋模型…';$('loading').hidden=false;
     try{
-       modelLoad??=loadScript('tour.js').then(()=>window.createTour($('model'),loadScript));
+       if(!modelLoad){
+          const modelRequest=location.protocol!=='file:'&&typeof DecompressionStream==='function'?fetch('home.gz?v=plan3').catch(()=>null):null;
+          modelLoad=loadScript('tour.js?v=plan3').then(()=>window.createTour($('model'),loadScript,modelRequest))
+       }
        window.tour=await modelLoad;
        if(seq!==renderNo)return;
-       tour.set(i);refresh();$('loading').hidden=true;
+       tour.set(i);refresh();
+       await new Promise(requestAnimationFrame);
+       if(seq!==renderNo)return;
+       $('loading').hidden=true;
     }catch(e){console.error(e);modelLoad=null;$('loading').textContent='3D 加载失败，可切换至渲染图或使用本地启动器';return}
  }
  if(seq!==renderNo)return;
@@ -83,16 +91,34 @@ function step(d){let total=mode==='photo'?12:14;go(mode==='plan'?(i===12?13:12):
 $('next').onclick=()=>step(1);$('prev').onclick=()=>step(-1);
 $('aerial').onclick=()=>go(i>=12?room:13,'walk');
 for(let id of ['roof','furn','cut','reset'])$(id).onclick=()=>{if(window.tour){tour.toggle(id);refresh()}};
-function clearUI(){let clear=document.body.classList.toggle('clear');$('restore').hidden=!clear}
+function clearUI(){let clear=document.body.classList.toggle('clear');$('restore').hidden=!clear;window.tour?.resize()}
 $('clean').onclick=$('restore').onclick=clearUI;
-$('scene').ondblclick=clearUI;$('model').ondblclick=clearUI;
+$('scene').ondblclick=clearUI;$('model').ondblclick=()=>{if(i>=12)clearUI()};
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(clearUI);else clearUI()};
 addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey||e.target===$('slide'))return;
+ if(document.pointerLockElement||e.altKey||e.ctrlKey||e.metaKey||e.target===$('slide'))return;
  if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);
  if(e.key.toLowerCase()==='h'||(e.key==='Escape'&&document.body.classList.contains('clear')))clearUI();
  if(e.key.toLowerCase()==='f')$('full').click()
 });
 let x0;$('scene').addEventListener('touchstart',e=>x0=e.touches.length===1?e.touches[0].clientX:null,{passive:true});
 $('scene').addEventListener('touchend',e=>{if(x0!=null){const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>48)step(dx<0?1:-1);x0=null}},{passive:true});
+let screenTimer;
+function reselectPhoto(){
+ clearTimeout(screenTimer);
+ screenTimer=setTimeout(()=>{
+    if(mode!=='photo'||comparing)return;
+    const src=hero(i,mode);
+    if($('scene').getAttribute('src')!==src){
+      $('scene').src=src;$('back').style.backgroundImage='url("'+src+'")'
+    }
+ },180)
+}
+addEventListener('resize',reselectPhoto);document.addEventListener('fullscreenchange',reselectPhoto);
+const warm=()=>{
+ if(modelLoad||location.protocol==='file:'||navigator.connection?.saveData||document.getElementById('pre3d'))return;
+ const link=document.createElement('link');link.id='pre3d';link.rel='preload';link.as='script';link.href='tour.js?v=plan3';document.head.append(link)
+};
+const tourLink=document.querySelector('button[data-mode=walk]');
+tourLink.addEventListener('pointerenter',warm);tourLink.addEventListener('focus',warm);
 hash();
