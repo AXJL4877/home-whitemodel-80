@@ -349,10 +349,11 @@ for (const [k, , f] of TOG) { const b = document.getElementById('t-' + k); tg[k]
 tg.furn.classList.add('on');
 tg.lbl.classList.add('on');
 
-// 与 Blender 的 36 mm 传感器和 AUTO 适配方式一致。客厅① 19 mm，② 22 mm。
+// 与 Blender 的 36 mm 传感器和 AUTO 适配方式一致。客厅机位略放宽，室内其余视角用更大的垂直视野。
 function updateLens() {
-  const lens = cur === 2 ? 19 : cur === 3 ? 22 : 0;
-  camera.fov = lens ? THREE.MathUtils.radToDeg(2 * Math.atan(18 / (lens * Math.max(1, camera.aspect)))) : 40;
+  const lens = cur === 2 ? 16 : cur === 3 ? 18 : 0;
+  const fallback = cur >= 2 ? 54 : 40;
+  camera.fov = lens ? THREE.MathUtils.radToDeg(2 * Math.atan(18 / (lens * Math.max(1, camera.aspect)))) : fallback;
 }
 function resize() {
   const w = el.clientWidth, h = el.clientHeight;
