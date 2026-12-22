@@ -42,3 +42,14 @@ body.immersive :is(header,footer,#veil,#switches,#restore){display:none}
 body[data-mode=walk]:not(.over) canvas{cursor:crosshair}
 body[data-mode=walk] #back{filter:brightness(.62)}body[data-mode=walk][data-ready="1"] #back{visibility:hidden}
 @media(max-width:820px){body[data-mode=walk] #subtitle{max-width:154px}}
+
+#stick{position:fixed;left:calc(var(--edge) + 6px);bottom:calc(max(18px,env(safe-area-inset-bottom)) + 186px);width:104px;height:104px;border-radius:50%;background:#231e1866;border:1px solid #ffffff4d;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);touch-action:none;display:grid;place-items:center;z-index:2}
+#stick i{width:42px;height:42px;border-radius:50%;background:#fffcf5d9;box-shadow:0 2px 10px #0004;pointer-events:none}
+.clear #stick{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 20px)}
+@media(max-height:560px){#stick{width:88px;height:88px;bottom:84px}}
+#map{position:fixed;right:var(--edge);bottom:calc(clamp(18px,3.8vh,58px) + clamp(52px,4.9vw,92px) + 104px);width:196px;padding:8px;border-radius:14px;background:#231e18b3;border:1px solid #ffffff36;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer;z-index:2}
+#map svg{display:block;width:100%}#map path{fill:none;stroke:#fffcf5b8;stroke-width:.07}#map g path{fill:#edce9466;stroke:none}#map circle{fill:#edce94;stroke:#231e18;stroke-width:.08}
+.clear #map{display:none}
+@media(max-width:820px){#map{width:148px;padding:6px;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 186px)}}
+@media(max-height:560px){#map{display:none}}
+@media(min-width:821px) and (max-height:760px){#switches{top:38%}}

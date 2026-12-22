@@ -23,7 +23,7 @@ function refresh(){
  const {roof,furn,cut,baked}=tour.state();
  for(let key of ['roof','furn','cut']) $(key).classList.toggle('on',({roof,furn,cut})[key]);
  $('eyebrow').textContent='3D   /   '+(baked?'烘焙光照':'实时照明');
- $('subtitle').textContent=i>=12?'拖动旋转 · 滚轮缩放':matchMedia('(pointer:coarse)').matches?'滑动环视':'点击画面锁定鼠标 · 按住 WASD 行走 · Esc 退出';
+ $('subtitle').textContent=i>=12?'拖动旋转 · 滚轮缩放':matchMedia('(pointer:coarse)').matches?'滑动环视 · 点地面走过去':'点击画面锁定鼠标 · 按住 WASD 行走 · Esc 退出';
  $('aerial').textContent=i>=12?'进室内':'看全屋'
 }
 async function go(n,kind){
@@ -50,6 +50,8 @@ async function go(n,kind){
  buttons[i].scrollIntoView({block:'nearest',inline:'nearest'});
  $('title').textContent=labels[i];$('subtitle').textContent=descriptions[i];
  $('eyebrow').textContent=plan?'PLAN   /   80':pad(i+1)+'    /    '+pad(mode==='photo'?12:14)+'      ·      '+(mode==='photo'&&photo.includes(i)?'AI 摄影精修':'BLENDER 原始渲染');
+ $('stick').hidden=!(walk&&!over&&matchMedia('(pointer:coarse)').matches);
+ $('map').hidden=!(walk&&!over);
  $('switches').hidden=!walk;$('model').hidden=!walk;$('frame').hidden=walk;
  if(!walk){
     if(comparing)$('eyebrow').textContent=pad(i+1)+'   /   12　 ·　 拖动对照';
@@ -62,7 +64,7 @@ async function go(n,kind){
     try{
        if(!modelLoad){
           const modelRequest=location.protocol!=='file:'&&typeof DecompressionStream==='function'?fetch('home-fast.gz?v=fast6').catch(()=>null):null;
-          modelLoad=loadScript('tour.js?v=wide2').then(()=>window.createTour($('model'),loadScript,modelRequest))
+          modelLoad=loadScript('tour.js?v=mat3').then(()=>window.createTour($('model'),loadScript,modelRequest))
        }
        window.tour=await modelLoad;
        if(seq!==renderNo)return;
@@ -103,6 +105,30 @@ addEventListener('keydown',e=>{
 });
 let x0;$('scene').addEventListener('touchstart',e=>x0=e.touches.length===1?e.touches[0].clientX:null,{passive:true});
 $('scene').addEventListener('touchend',e=>{if(x0!=null){const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>48)step(dx<0?1:-1);x0=null}},{passive:true});
+// 漫游小地图：墙线取自 views.js，圆点是人，扇形是朝向
+const map=$('map');
+map.innerHTML='<svg viewBox="-.45 -.45 14.8 9.1"><path d="'+guide.walls.map(([a,b,c,d])=>'M'+a+' '+b+'L'+c+' '+d).join('')+'"/><g><path d="M0 0L-.95 -1.9A2.1 2.1 0 0 1 .95 -1.9Z"/><circle r=".3"/></g></svg>';
+const me=map.querySelector('g');
+map.onclick=e=>{
+ const r=map.firstElementChild.getBoundingClientRect(),k=Math.min(r.width/14.8,r.height/9.1);
+ window.tour?.jump((e.clientX-r.left-(r.width-14.8*k)/2)/k-.45,(e.clientY-r.top-(r.height-9.1*k)/2)/k-.45)
+};
+window.homeWhere=(x,z,yaw,n)=>{
+ me.setAttribute('transform','translate('+x+' '+z+') rotate('+(-yaw*180/Math.PI)+')');
+ if(mode!=='walk'||n===i||i>=12)return;
+ i=room=n;document.body.dataset.index=n;$('title').textContent=labels[n];
+ [...$('rail').children].forEach((el,j)=>{el.classList.toggle('on',j===n);
+   if(j===n){const rail=$('rail');if(el.offsetLeft<rail.scrollLeft||el.offsetLeft+el.offsetWidth>rail.scrollLeft+rail.clientWidth)rail.scrollTo({left:el.offsetLeft-rail.clientWidth/2,behavior:'smooth'})}});
+ try{history.replaceState(null,'',location.pathname+location.search+'#'+encodeURIComponent(names[n])+'/walk')}catch{}
+};
+{ // 触屏行走摇杆
+ const pad=$('stick'),knob=pad.firstElementChild;let id=null;
+ const put=(x,z)=>{knob.style.transform='translate('+x*34+'px,'+z*34+'px)';window.tour?.move(x,z)};
+ const at=e=>{const r=pad.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/38,z=(e.clientY-r.top-r.height/2)/38;const n=Math.hypot(x,z);if(n>1){x/=n;z/=n}if(n<.14)x=z=0;put(x,z)};
+ pad.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;pad.setPointerCapture(id);at(e)});
+ pad.addEventListener('pointermove',e=>{if(e.pointerId===id)at(e)});
+ for(const t of ['lostpointercapture','pointercancel'])pad.addEventListener(t,e=>{if(e.pointerId===id){id=null;put(0,0)}})
+}
 let screenTimer;
 function reselectPhoto(){
  clearTimeout(screenTimer);
@@ -117,7 +143,7 @@ function reselectPhoto(){
 addEventListener('resize',reselectPhoto);document.addEventListener('fullscreenchange',reselectPhoto);
 const warm=()=>{
  if(modelLoad||location.protocol==='file:'||navigator.connection?.saveData||document.getElementById('pre3d'))return;
- const link=document.createElement('link');link.id='pre3d';link.rel='preload';link.as='script';link.href='tour.js?v=wide2';document.head.append(link)
+ const link=document.createElement('link');link.id='pre3d';link.rel='preload';link.as='script';link.href='tour.js?v=mat3';document.head.append(link)
 };
 const tourLink=document.querySelector('button[data-mode=walk]');
 tourLink.addEventListener('pointerenter',warm);tourLink.addEventListener('focus',warm);

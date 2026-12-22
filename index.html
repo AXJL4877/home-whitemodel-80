@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><base href="./full/"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>平面 80 · 全屋漫游</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=plan3">
+<title>平面 80 · 全屋漫游</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?v=mat3">
 </head><body>
 <style>
 #passwordGate{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#201c17;color:#fffcf5;font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}#passwordGate[hidden]{display:none}#passwordGate form{width:min(360px,calc(100vw - 40px));padding:30px;border:1px solid #ffffff24;border-radius:18px;background:#302a23;box-shadow:0 20px 70px #0005}#passwordGate h1{font:500 23px/1.4 "Songti SC",serif;margin:0 0 8px}#passwordGate p{margin:0 0 20px;color:#c9beb0;font-size:13px}#passwordGate input{width:100%;height:46px;border:1px solid #ffffff35;border-radius:9px;padding:0 13px;background:#171411;color:white;font:inherit;outline:none}#passwordGate input:focus{border-color:#dfc294}#passwordGate button{width:100%;height:44px;margin-top:12px;border:0;border-radius:9px;background:#e9deca;color:#302a23;font:500 15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;cursor:pointer}#passwordGate [role=status]{min-height:20px;margin-top:10px;color:#e9b7a9;font-size:13px}
@@ -11,7 +11,7 @@
 <main>
 <div id="back"></div><div id="frame"><img id="scene" fetchpriority="high" draggable="false" alt="室内视角"><div id="pins"></div>
 <div id="blend" hidden><img id="leftImage" alt="Blender 原始渲染" draggable="false"><div id="divider"><span>‹　›</span></div><span id="lhs">原始渲染</span><span id="rhs">AI 精修</span><input type="range" id="slide" min="0" max="100" value="50" aria-label="调节原始渲染与精修对比位置"></div></div>
-<div id="model" hidden></div><div id="walkTip">移动鼠标环视　·　WASD 行走　·　Esc 退出</div><div id="veil"></div>
+<div id="model" hidden></div><div id="walkTip">移动鼠标环视　·　WASD 行走　·　Esc 退出</div><div id="stick" hidden role="group" aria-label="行走摇杆"><i></i></div><div id="map" hidden role="button" aria-label="小户型图，点击任意位置走过去"></div><div id="veil"></div>
 <div id="loading" hidden role="status"></div>
 </main>
 <header>
@@ -28,4 +28,4 @@
 <div id="rail"></div>
 </footer>
 <button id="restore" hidden>显示控件</button>
-<script src="views.js?v=wide2"></script><script src="album.js?v=wide2"></script></body></html>
+<script src="views.js?v=mat3"></script><script src="album.js?v=mat3"></script></body></html>
